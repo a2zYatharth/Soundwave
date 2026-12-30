@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SoundWave — Image OSINT Search</title>
+  <link rel="icon" href="soundwave.jpg" type="image/jpeg" />
+  <meta name="description" content="Free, zero-login, Google-style image OSINT hub for CTF players and investigators. Launch across 15+ engines, inspect EXIF/hashes, and verify exact matches locally." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="app view-home">
+    <!-- Top Bar (Home minimal / Results full Google-style header) -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-home-links">
+        <span class="badge-free" title="Runs 100% in your browser — no login, no API fees">100% Free &amp; Local</span>
+        <button type="button" class="icon-btn" id="themeToggleHome" aria-label="Toggle dark mode" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+
+      <div class="topbar-results-row">
+        <button type="button" class="wordmark wordmark-sm brand-btn" id="logoHomeBtn" aria-label="SoundWave Home">
+          <img src="soundwave.jpg" alt="SoundWave logo" class="brand-logo brand-logo-sm" />
+          <span><span class="c-blue">S</span><span class="c-red">o</span><span class="c-yellow">u</span><span class="c-blue">n</span><span class="c-green">d</span><span class="c-blue">W</span><span class="c-red">a</span><span class="c-yellow">v</span><span class="c-green">e</span></span>
+        </button>
+
+        <form class="search-pill search-pill-results" id="resultsSearchForm" autocomplete="off">
+          <div class="pill-thumb-wrap" id="resultsThumbWrap" hidden>
+            <img id="resultsThumb" alt="Target image preview" />
+            <button type="button" class="pill-thumb-clear" id="clearTargetBtn" title="Clear image" aria-label="Clear image">&times;</button>
+          </div>
+          <input
+            type="text"
+            id="resultsUrlInput"
+            class="search-input"
+            placeholder="Paste an image URL, or upload/drop a file..."
+            aria-label="Image URL"
+          />
+          <button type="button" class="pill-icon-btn" id="resultsUploadBtn" title="Upload image file" aria-label="Upload image file">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </button>
+          <button type="submit" class="pill-icon-btn pill-search-submit" title="Search" aria-label="Search">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+        </form>
+
+        <div class="topbar-results-actions">
+          <span class="ext-pill" id="extStatusPill" hidden>Extension Ready</span>
+          <button type="button" class="icon-btn" id="themeToggleResults" aria-label="Toggle dark mode" title="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Google-style Horizontal Filter Tabs -->
+      <nav class="filter-bar" id="filterBar" aria-label="Search filters">
+        <div class="filter-tabs" role="tablist">
+          <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-tab="all">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>All</span>
+            <span class="tab-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-tab="general">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            <span>General</span>
+            <span class="tab-count" id="countGeneral">0</span>
+          </button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-tab="archives">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+            <span>Exact &amp; Archives</span>
+            <span class="tab-count" id="countArchives">0</span>
+          </button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-tab="specialized">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Specialized</span>
+            <span class="tab-count" id="countSpecialized">0</span>
+          </button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-tab="intel">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            <span>Image Intel</span>
+          </button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-tab="verifier">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Exact-Match Verifier</span>
+            <span class="tab-count" id="countCandidates" hidden>0</span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="targetFileInput" accept="image/*" hidden />
+    <input type="file" id="candidateFileInput" accept="image/*" multiple hidden />
+
+    <!-- HOME VIEW (Familiar Google Search Home Page) -->
+    <main class="home-main" id="homeView">
+      <div class="home-hero">
+        <div class="home-brand">
+          <img src="soundwave.jpg" alt="SoundWave logo" class="brand-logo brand-logo-lg" />
+          <h1 class="wordmark wordmark-lg" aria-label="SoundWave">
+            <span class="c-blue">S</span><span class="c-red">o</span><span class="c-yellow">u</span><span class="c-blue">n</span><span class="c-green">d</span><span class="c-blue">W</span><span class="c-red">a</span><span class="c-yellow">v</span><span class="c-green">e</span>
+          </h1>
+        </div>
+        <p class="home-subtitle">Image OSINT &amp; exact-match search for CTF players and investigators</p>
+
+        <form class="search-pill search-pill-home" id="homeSearchForm" autocomplete="off">
+          <span class="pill-leading-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input
+            type="text"
+            id="homeUrlInput"
+            class="search-input"
+            placeholder="Paste an image URL, drop an image anywhere, or Ctrl+V..."
+            aria-label="Paste an image URL"
+          />
+          <button type="button" class="pill-icon-btn" id="homeUploadBtn" title="Upload image file" aria-label="Upload image file">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </button>
+        </form>
+
+        <div class="home-actions">
+          <button type="button" class="g-btn" id="homeSearchBtn">Search All Engines</button>
+          <button type="button" class="g-btn" id="homeUploadActionBtn">Upload Image</button>
+          <button type="button" class="g-btn" id="homeSpecializedBtn">Specialized Only</button>
+        </div>
+
+        <div class="home-quick-note">
+          Drop an image anywhere or press <kbd>Ctrl+V</kbd> to paste from clipboard · No login · No API fees
+        </div>
+
+        <!-- Recent local searches (stored only in browser localStorage) -->
+        <section class="recent-section" id="recentSection" hidden>
+          <div class="recent-header">
+            <span>Recent searches (stored locally in your browser)</span>
+            <button type="button" class="link-btn" id="clearHistoryBtn">Clear</button>
+          </div>
+          <div class="recent-chips" id="recentChips"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- RESULTS VIEW -->
+    <main class="results-main" id="resultsView">
+      <div class="results-layout">
+        <!-- Left Main Column -->
+        <section class="results-primary">
+          <!-- Engine List Panel (All / General / Exact & Archives / Specialized) -->
+          <div id="enginesPanel">
+            <div class="results-stats-row">
+              <p class="results-stats" id="resultsStats">Showing 15 engines</p>
+              <div class="filter-mode-note" id="filterModeNote"></div>
+            </div>
+
+            <div class="toolbar-row">
+              <button type="button" class="btn-primary" id="openAllFilterBtn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span id="openAllFilterLabel">Open all in All (15)</span>
+              </button>
+              <button type="button" class="btn-secondary" id="copyImageBtn" hidden>Copy image to clipboard</button>
+              <button type="button" class="btn-secondary" id="copyUrlBtn" hidden>Copy image URL</button>
+              <button type="button" class="btn-secondary" id="jumpVerifierBtn">Compare candidates</button>
+            </div>
+
+            <!-- Auto-upload / temp staging controls when user uploaded a local file -->
+            <div class="stage-banner" id="localFileBanner" hidden>
+              <div class="stage-banner-top">
+                <div class="stage-status" id="stageStatusText">
+                  <strong>Auto-stage ready:</strong> Generate a temporary expiring URL so URL-capable engines open straight to results.
+                </div>
+                <div class="stage-controls">
+                  <label class="inline-label" title="Temporary URL auto-expires after this time">
+                    Expires:
+                    <select id="stageExpirySelect">
+                      <option value="1h" selected>1h</option>
+                      <option value="12h">12h</option>
+                      <option value="24h">24h</option>
+                      <option value="72h">72h</option>
+                    </select>
+                  </label>
+                  <button type="button" class="btn-primary btn-sm" id="stageUploadBtn">Auto-Stage Now</button>
+                </div>
+              </div>
+              <div class="stage-banner-sub" id="stageBannerSub">
+                <label class="inline-check">
+                  <input type="checkbox" id="autoStageToggle" checked />
+                  Auto-stage local images automatically (turn off for sensitive files)
+                </label>
+                <span>· For full auto-upload on every site without a temp host, install the bundled <code>extension/</code> helper.</span>
+              </div>
+            </div>
+
+            <div class="engine-results-list" id="engineResultsList"></div>
+          </div>
+
+          <!-- IMAGE INTEL PANEL -->
+          <div id="intelPanel" hidden>
+            <div class="section-heading">
+              <h2>Image Intel &amp; Forensics</h2>
+              <p>Computed 100% locally in your browser — EXIF/GPS, hashes, colors, and CTF hints.</p>
+            </div>
+            <div id="intelContent" class="intel-grid"></div>
+          </div>
+
+          <!-- EXACT-MATCH VERIFIER PANEL -->
+          <div id="verifierPanel" hidden>
+            <div class="section-heading">
+              <h2>Exact-Match Verifier &amp; Deduplicator</h2>
+              <p>Stop digging through thousands of lookalikes. Drop candidate screenshots/images or paste result URLs from any engine — we deduplicate URLs, flag cross-engine consensus, and score visual exactness locally.</p>
+            </div>
+
+            <div class="verifier-controls">
+              <div class="drop-zone" id="candidateDropZone" role="button" tabindex="0">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div>
+                  <strong>Drop candidate images here</strong> or click to select multiple files
+                  <div class="drop-sub">Compared against your target image using dHash + aHash + color histogram + aspect ratio</div>
+                </div>
+              </div>
+
+              <form class="candidate-url-form" id="candidateUrlForm">
+                <div class="form-row">
+                  <textarea
+                    id="candidateUrlsInput"
+                    rows="3"
+                    placeholder="Paste candidate result URLs (one per line) to deduplicate & track cross-engine consensus..."
+                  ></textarea>
+                </div>
+                <div class="form-actions">
+                  <label class="inline-label">
+                    Found on:
+                    <select id="candidateEngineSelect"></select>
+                  </label>
+                  <button type="submit" class="btn-primary">Add &amp; Deduplicate URLs</button>
+                  <button type="button" class="btn-secondary" id="exportReportBtn">Export JSON Report</button>
+                  <button type="button" class="btn-ghost" id="clearCandidatesBtn">Clear All</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="verifier-summary" id="verifierSummary"></div>
+            <div class="verifier-list" id="verifierList"></div>
+          </div>
+        </section>
+
+        <!-- Right Knowledge Panel (Google-style info card) -->
+        <aside class="results-aside" id="knowledgePanel">
+          <div class="kp-card">
+            <div class="kp-preview" id="kpPreview">
+              <div class="kp-empty" id="kpEmpty">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                <span>No image loaded yet</span>
+                <button type="button" class="btn-secondary btn-sm" id="kpUploadBtn">Upload Image</button>
+              </div>
+              <img id="kpImage" alt="Uploaded target preview" hidden />
+            </div>
+
+            <div class="kp-body" id="kpBody">
+              <h3 class="kp-title" id="kpTitle">SoundWave Workspace</h3>
+              <p class="kp-subtitle" id="kpSubtitle">Browse engines by filter, or load an image to unlock direct URLs, EXIF, hashes, and exact-match scoring.</p>
+
+              <div class="kp-chips" id="kpChips"></div>
+
+              <dl class="kp-meta" id="kpMeta"></dl>
+
+              <div class="kp-swatches" id="kpSwatches"></div>
+
+              <div class="kp-footer-actions">
+                <button type="button" class="btn-secondary btn-sm" id="kpIntelBtn">View Full Intel</button>
+                <button type="button" class="btn-secondary btn-sm" id="kpVerifierBtn">Exact-Match Scorer</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kp-card kp-tips">
+            <h4>Quick CTF Checklist</h4>
+            <ul>
+              <li>Check <strong>Exact &amp; Archives</strong> (TinEye, Wikimedia, Archive.org) first for the original upload.</li>
+              <li>Crop to a distinctive sign, building, or logo if the whole image returns noise.</li>
+              <li>Run <strong>Image Intel</strong> for EXIF GPS, camera model, and embedded text hints.</li>
+              <li>Drop top candidate hits into <strong>Exact-Match Verifier</strong> to rank true matches.</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Full-page drag overlay -->
+    <div class="drag-overlay" id="dragOverlay" hidden>
+      <div class="drag-overlay-box">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>Drop image to analyze &amp; search</p>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

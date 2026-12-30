@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "SoundWave Helper — Auto-Upload Bridge",
+  "version": "1.0.0",
+  "description": "Upload an image once on SoundWave and automatically attach it into reverse-image search tabs (Google Lens, Bing, Yandex, TinEye, Baidu, Pinterest, SauceNAO, IQDB, Ascii2d, trace.moe, Lenso.ai, Copyseeker).",
+  "permissions": ["tabs", "storage", "activeTab", "scripting"],
+  "commands": {
+    "capture-to-soundwave": {
+      "suggested_key": {
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
+      },
+      "description": "Capture visible tab screenshot and open it in SoundWave"
+    }
+  },
+  "host_permissions": [
+    "https://lens.google.com/*",
+    "https://www.bing.com/*",
+    "https://yandex.com/*",
+    "https://tineye.com/*",
+    "https://graph.baidu.com/*",
+    "https://pic.sogou.com/*",
+    "https://www.pinterest.com/*",
+    "https://saucenao.com/*",
+    "https://iqdb.org/*",
+    "https://ascii2d.net/*",
+    "https://trace.moe/*",
+    "https://lenso.ai/*",
+    "https://copyseeker.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "https://*.github.io/*",
+        "https://*.pages.dev/*",
+        "https://*.netlify.app/*",
+        "https://*.vercel.app/*"
+      ],
+      "js": ["content-bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://lens.google.com/*",
+        "https://www.bing.com/*",
+        "https://yandex.com/images*",
+        "https://tineye.com/*",
+        "https://graph.baidu.com/*",
+        "https://pic.sogou.com/*",
+        "https://www.pinterest.com/*",
+        "https://saucenao.com/*",
+        "https://iqdb.org/*",
+        "https://ascii2d.net/*",
+        "https://trace.moe/*",
+        "https://lenso.ai/*",
+        "https://copyseeker.net/*"
+      ],
+      "js": ["content-engine.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
