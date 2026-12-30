@@ -1,6 +1,9 @@
+<img width="200" height="200" display: block alt="soundwave" src="https://github.com/user-attachments/assets/85560d83-92bb-4246-9fb1-7a01e1755e85" />
+
 # SoundWave — Free Image OSINT Search
 
 A Google Search–style, **zero-login**, **zero-API-cost** image OSINT workspace built for **CTF players** and **OSINT investigators**.
+<img width="1915" height="912" alt="Screenshot 2026-12-30 221848" src="https://github.com/user-attachments/assets/850684ff-bd12-4f7a-8051-8426c9d774fa" />
 
 ## What it does
 - **Familiar Google-style UI** — clean home search page, sticky results bar, horizontal filter tabs, and a right-side Image Intel panel. Light & Dark mode included.
@@ -28,6 +31,8 @@ A Google Search–style, **zero-login**, **zero-API-cost** image OSINT workspace
 node server.js
 ```
 Then open `http://localhost:8080`.
+<img width="1897" height="916" alt="Screenshot 2026-12-30 223000" src="https://github.com/user-attachments/assets/4f98cfe1-d447-4e84-a296-1c9c66ee4460" />
+<img width="1896" height="912" alt="Screenshot 2026-12-30 223033" src="https://github.com/user-attachments/assets/e205c71e-7b9a-4413-8814-9ae30c56bf07" />
 
 Why `node server.js` is best: it has **zero npm dependencies** and includes a local `/api/stage` endpoint that uploads your image once server-side (bypassing browser CORS blocks) to a free auto-expiring URL (Litterbox → `tmpfiles.org` → `0x0.st`). That makes **Google Lens, Bing, Yandex, TinEye, Sogou, SauceNAO, IQDB, trace.moe, KarmaDecay, and Wayback** open **straight to search results** without re-uploading.
 
