@@ -217,7 +217,9 @@ function sendJson(res, status, data) {
   res.end(payload);
 }
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  SoundWave is running at: http://localhost:${PORT}`);
+const HOST = process.env.HOST || '0.0.0.0';
+
+server.listen(PORT, HOST, () => {
+  console.log(`\n  SoundWave is running at: http://localhost:${PORT} (listening on ${HOST})`);
   console.log('  Local /api/stage proxy active (no CORS blocks for temp uploads)\n');
 });
