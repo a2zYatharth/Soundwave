@@ -126,4 +126,4 @@ Works for the UI, Image Intel, Verifier, and Companion Extension. Direct browser
 
 ## License
 
-Released under the [MIT License](LICENSE). *(Update if you choose another license.)*
+Released under the [MIT License](LICENSE).
