@@ -7,7 +7,9 @@
 const PENDING_TABS_KEY = 'soundwave_pending_tabs';
 const ACTIVE_IMAGE_KEY = 'soundwave_active_image';
 const PENDING_SCREENSHOT_KEY = 'soundwave_pending_screenshot';
-const SOUNDWAVE_DEFAULT_URL = 'http://localhost:8080/';
+const SOUNDWAVE_DEFAULT_URL = 'https://soundwave-k5tw.onrender.com/';
+
+let frozenCapture = null;
 
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'capture-to-soundwave') return;
@@ -15,20 +17,38 @@ chrome.commands.onCommand.addListener(async (command) => {
     const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!activeTab?.id) return;
 
+    // Capture IMMEDIATELY inside onCommand while activeTab permission is guaranteed active
+    const fullDataUrl = await chrome.tabs.captureVisibleTab(activeTab.windowId, {
+      format: 'png',
+    });
+    frozenCapture = {
+      tabId: activeTab.id,
+      windowId: activeTab.windowId,
+      url: activeTab.url || '',
+      dataUrl: fullDataUrl,
+      capturedAt: Date.now(),
+    };
+
     // Inject the drag-to-select area overlay into the active tab
     await chrome.scripting.executeScript({
       target: { tabId: activeTab.id },
       files: ['content-crop.js'],
     });
   } catch (err) {
-    console.error('[SoundWave] Could not open selection overlay:', err);
+    console.error('[SoundWave] Could not start capture:', err);
   }
 });
 
 async function captureAndSendCrop(tab, rect) {
-  const fullDataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
-    format: 'png',
-  });
+  let fullDataUrl =
+    frozenCapture && frozenCapture.tabId === tab.id ? frozenCapture.dataUrl : null;
+  frozenCapture = null;
+
+  if (!fullDataUrl) {
+    fullDataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
+      format: 'png',
+    });
+  }
 
   const croppedDataUrl = await cropDataUrl(fullDataUrl, rect);
   const payload = {
@@ -46,6 +66,7 @@ async function captureAndSendCrop(tab, rect) {
 
   const existingTabs = await chrome.tabs.query({
     url: [
+      'https://soundwave-k5tw.onrender.com/*',
       'http://localhost:8080/*',
       'http://127.0.0.1:8080/*',
       'http://localhost/*',

@@ -74,6 +74,8 @@
 
   function cleanup() {
     window.removeEventListener('keydown', onKeyDown, true);
+    window.removeEventListener('mousemove', onMouseMove, true);
+    window.removeEventListener('mouseup', onMouseUp, true);
     overlay.remove();
   }
 
@@ -93,6 +95,38 @@
     return { left, top, width, height };
   }
 
+  function onMouseMove(e) {
+    if (!dragging) return;
+    const r = getRect(startX, startY, e.clientX, e.clientY);
+    box.style.left = `${r.left}px`;
+    box.style.top = `${r.top}px`;
+    box.style.width = `${r.width}px`;
+    box.style.height = `${r.height}px`;
+    sizeLabel.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
+    sizeLabel.style.left = `${Math.min(window.innerWidth - 90, r.left)}px`;
+    sizeLabel.style.top = `${Math.max(8, r.top - 22)}px`;
+  }
+
+  function onMouseUp(e) {
+    if (!dragging) return;
+    dragging = false;
+    const r = getRect(startX, startY, e.clientX, e.clientY);
+    cleanup();
+
+    if (r.width < 10 || r.height < 10) return;
+
+    chrome.runtime.sendMessage({
+      type: 'SOUNDWAVE_CROP_RECT',
+      rect: {
+        x: r.left,
+        y: r.top,
+        width: r.width,
+        height: r.height,
+        devicePixelRatio: window.devicePixelRatio || 1,
+      },
+    });
+  }
+
   overlay.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return cleanup();
     e.preventDefault();
@@ -108,48 +142,13 @@
     sizeLabel.style.display = 'block';
   });
 
-  overlay.addEventListener('mousemove', (e) => {
-    if (!dragging) return;
-    const r = getRect(startX, startY, e.clientX, e.clientY);
-    box.style.left = `${r.left}px`;
-    box.style.top = `${r.top}px`;
-    box.style.width = `${r.width}px`;
-    box.style.height = `${r.height}px`;
-    sizeLabel.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
-    sizeLabel.style.left = `${Math.min(window.innerWidth - 90, r.left)}px`;
-    sizeLabel.style.top = `${Math.max(8, r.top - 22)}px`;
-  });
-
-  overlay.addEventListener('mouseup', (e) => {
-    if (!dragging) return;
-    dragging = false;
-    const r = getRect(startX, startY, e.clientX, e.clientY);
-    cleanup();
-
-    if (r.width < 10 || r.height < 10) return;
-
-    // Wait 2 frames so the overlay is completely removed before captureVisibleTab runs
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        chrome.runtime.sendMessage({
-          type: 'SOUNDWAVE_CROP_RECT',
-          rect: {
-            x: r.left,
-            y: r.top,
-            width: r.width,
-            height: r.height,
-            devicePixelRatio: window.devicePixelRatio || 1,
-          },
-        });
-      });
-    });
-  });
-
   overlay.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     cleanup();
   });
 
   window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('mousemove', onMouseMove, true);
+  window.addEventListener('mouseup', onMouseUp, true);
   document.documentElement.appendChild(overlay);
 })();

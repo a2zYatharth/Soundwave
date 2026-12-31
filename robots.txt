@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Replace with your exact live Render URL if different
-Sitemap: https://soundwave-osint.onrender.com/sitemap.xml
+Sitemap: https://soundwave-k5tw.onrender.com/sitemap.xml

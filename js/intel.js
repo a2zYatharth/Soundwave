@@ -267,9 +267,9 @@ function parseExifFromBuffer(buffer, mimeType) {
         if (exifHeader === 'Exif\0\0') {
           const tiffStart = offset + 8;
           parseTiff(view, tiffStart, result);
+          break;
         }
         offset += len;
-        break;
       } else if ((marker & 0xff00) !== 0xff00) {
         break;
       } else {
@@ -316,9 +316,10 @@ function parseTiff(view, tiffStart, result) {
         gpsRaw[tag] = readValue(view, tiffStart, type, count, valOff, le);
       }
     });
-    const lat = dmsToDecimal(gpsRaw[2], gpsRaw[1]);
-    const lon = dmsToDecimal(gpsRaw[4], gpsRaw[3]);
-    if (lat !== null && lon !== null) {
+    const lat = dmsToDecimal(gpsRaw[2], gpsRaw[1], 90);
+    const lon = dmsToDecimal(gpsRaw[4], gpsRaw[3], 180);
+    const isZeroed = lat === 0 && lon === 0;
+    if (lat !== null && lon !== null && !isZeroed) {
       result.gps = {
         lat: Number(lat.toFixed(6)),
         lon: Number(lon.toFixed(6)),
@@ -359,7 +360,8 @@ function readValue(view, tiffStart, type, count, valOff, le) {
     for (let i = 0; i < count; i++) {
       const n = view.getUint32(dataOff + i * 8, le);
       const d = view.getUint32(dataOff + i * 8 + 4, le);
-      arr.push(d ? n / d : 0);
+      if (d === 0) return null;
+      arr.push(n / d);
     }
     return arr;
   }
@@ -377,9 +379,11 @@ function readAscii(view, start, length) {
   return str;
 }
 
-function dmsToDecimal(dms, ref) {
+function dmsToDecimal(dms, ref, maxAbs = 180) {
   if (!Array.isArray(dms) || dms.length !== 3) return null;
+  if (dms.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return null;
   let dec = dms[0] + dms[1] / 60 + dms[2] / 3600;
   if (ref === 'S' || ref === 'W') dec = -dec;
+  if (!Number.isFinite(dec) || Math.abs(dec) > maxAbs) return null;
   return dec;
 }

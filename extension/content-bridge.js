@@ -5,10 +5,10 @@
 
 const EXT_FLAG = 'soundwave-extension-installed';
 
-function announce() {
+function announce(pullShot = false) {
   document.documentElement?.setAttribute(EXT_FLAG, 'true');
   window.postMessage({ type: 'SOUNDWAVE_EXT_READY', version: '1.0.0' }, '*');
-  pullPendingScreenshot();
+  if (pullShot) pullPendingScreenshot();
 }
 
 function pullPendingScreenshot() {
@@ -26,8 +26,8 @@ function pullPendingScreenshot() {
   }
 }
 
-announce();
-document.addEventListener('DOMContentLoaded', announce);
+announce(false);
+document.addEventListener('DOMContentLoaded', () => announce(false));
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === 'SOUNDWAVE_PUSH_SCREENSHOT' && msg.payload?.dataUrl) {
@@ -44,7 +44,7 @@ window.addEventListener('message', (event) => {
   if (!msg || typeof msg !== 'object') return;
 
   if (msg.type === 'SOUNDWAVE_PING') {
-    announce();
+    announce(true);
     return;
   }
 

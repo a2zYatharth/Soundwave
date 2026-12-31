@@ -3,6 +3,21 @@
   "name": "SoundWave Helper — Auto-Upload Bridge",
   "version": "1.0.0",
   "description": "Upload an image once on SoundWave and automatically attach it into reverse-image search tabs (Google Lens, Bing, Yandex, TinEye, Baidu, Pinterest, SauceNAO, IQDB, Ascii2d, trace.moe, Lenso.ai, Copyseeker).",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "SoundWave Helper",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
   "permissions": ["tabs", "storage", "activeTab", "scripting"],
   "commands": {
     "capture-to-soundwave": {
@@ -34,6 +49,8 @@
   "content_scripts": [
     {
       "matches": [
+        "https://soundwave-k5tw.onrender.com/*",
+        "https://*.onrender.com/*",
         "http://localhost/*",
         "http://127.0.0.1/*",
         "https://*.github.io/*",
