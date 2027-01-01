@@ -246,11 +246,8 @@ const TAG_NAMES = {
   0x9286: 'UserComment',
 };
 
-function parseExifFromBuffer(buffer, mimeType) {
-  const result = { fields: {}, gps: null };
-  if (mimeType && !mimeType.includes('jpeg') && !mimeType.includes('jpg')) {
-    return result;
-  }
+function parseExifFromBuffer(buffer) {
+  const result = { fields: {}, gps: null, gpsNote: null };
   try {
     const view = new DataView(buffer);
     if (view.byteLength < 12 || view.getUint16(0, false) !== 0xffd8) {
@@ -326,6 +323,8 @@ function parseTiff(view, tiffStart, result) {
         mapsUrl: `https://www.google.com/maps?q=${lat.toFixed(6)},${lon.toFixed(6)}`,
         osmUrl: `https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lon.toFixed(6)}#map=16/${lat.toFixed(6)}/${lon.toFixed(6)}`,
       };
+    } else if (Object.keys(gpsRaw).length > 0) {
+      result.gpsNote = `GPS tags present in file (${JSON.stringify(gpsRaw)}) but values are zero/invalid.`;
     }
   }
 }
@@ -344,7 +343,7 @@ function readIfd(view, tiffStart, dirOffset, le, cb) {
 }
 
 function readValue(view, tiffStart, type, count, valOff, le) {
-  const typeSize = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1 }[type];
+  const typeSize = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 }[type];
   if (!typeSize) return null;
   const totalBytes = typeSize * count;
   const dataOff = totalBytes <= 4 ? valOff : tiffStart + view.getUint32(valOff, le);
@@ -355,12 +354,26 @@ function readValue(view, tiffStart, type, count, valOff, le) {
   }
   if (type === 3 && count === 1) return view.getUint16(dataOff, le);
   if (type === 4 && count === 1) return view.getUint32(dataOff, le);
-  if (type === 5) {
+  if (type === 9 && count === 1) return view.getInt32(dataOff, le);
+  if (type === 5 || type === 10) {
     const arr = [];
     for (let i = 0; i < count; i++) {
-      const n = view.getUint32(dataOff + i * 8, le);
-      const d = view.getUint32(dataOff + i * 8 + 4, le);
-      if (d === 0) return null;
+      const n =
+        type === 10
+          ? view.getInt32(dataOff + i * 8, le)
+          : view.getUint32(dataOff + i * 8, le);
+      const d =
+        type === 10
+          ? view.getInt32(dataOff + i * 8 + 4, le)
+          : view.getUint32(dataOff + i * 8 + 4, le);
+      if (d === 0) {
+        // Allow 0/0 specifically for the seconds slot when writing partial DMS
+        if (i === 2 && n === 0) {
+          arr.push(0);
+          continue;
+        }
+        return null;
+      }
       arr.push(n / d);
     }
     return arr;
@@ -380,6 +393,19 @@ function readAscii(view, start, length) {
 }
 
 function dmsToDecimal(dms, ref, maxAbs = 180) {
+  if (typeof dms === 'string') {
+    const nums = dms.match(/-?\d+(?:\.\d+)?/g)?.map(Number) || [];
+    if (nums.length === 1) {
+      let dec = nums[0];
+      if (ref === 'S' || ref === 'W') dec = -Math.abs(dec);
+      return Number.isFinite(dec) && Math.abs(dec) <= maxAbs ? dec : null;
+    }
+    if (nums.length >= 3) {
+      dms = nums.slice(0, 3);
+    } else {
+      return null;
+    }
+  }
   if (!Array.isArray(dms) || dms.length !== 3) return null;
   if (dms.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return null;
   let dec = dms[0] + dms[1] / 60 + dms[2] / 3600;

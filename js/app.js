@@ -759,6 +759,8 @@ function renderIntelPanel() {
          <a class="copy-inline" href="${escapeHtml(info.exif.gps.mapsUrl)}" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
          <a class="copy-inline" href="${escapeHtml(info.exif.gps.osmUrl)}" target="_blank" rel="noopener noreferrer">OpenStreetMap ↗</a>
        </dd>`
+    : info.exif.gpsNote
+    ? `<dt>GPS</dt><dd class="mono">${escapeHtml(info.exif.gpsNote)}</dd>`
     : '<dt>GPS</dt><dd>No GPS coordinates found in EXIF header.</dd>';
 
   const exifHtml = exifEntries.length
