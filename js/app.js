@@ -807,9 +807,20 @@ function renderIntelPanel() {
     </div>
 
     <div class="intel-card">
-      <h3>RGB Channel Splitter (CTF / Stego)</h3>
-      <p class="serp-snippet">Isolate and download the Red, Green, or Blue color channel as separate PNG images to reveal hidden text or steganography clues.</p>
+      <h3>RGB &amp; Bit-Plane Splitter (CTF / Stego)</h3>
+      <p class="serp-snippet">Extract high-contrast <strong>LSB / bit-plane</strong> frames (black &amp; white, like StegSolve) or full R/G/B channels to reveal hidden text, flags, or QR codes.</p>
       <div class="rgb-actions">
+        <label class="inline-label">
+          Mode:
+          <select id="rgbModeSelect">
+            <option value="bit0" selected>LSB (Bit 0) — B&amp;W</option>
+            <option value="bit1">Bit 1 — B&amp;W</option>
+            <option value="bit2">Bit 2 — B&amp;W</option>
+            <option value="bit7">MSB (Bit 7) — B&amp;W</option>
+            <option value="gray">Grayscale (Full Channel)</option>
+            <option value="color">Color-Tinted (R/G/B)</option>
+          </select>
+        </label>
         <button type="button" class="btn-secondary btn-sm rgb-btn-r" data-rgb="r">Download R</button>
         <button type="button" class="btn-secondary btn-sm rgb-btn-g" data-rgb="g">Download G</button>
         <button type="button" class="btn-secondary btn-sm rgb-btn-b" data-rgb="b">Download B</button>
@@ -835,12 +846,15 @@ function renderIntelPanel() {
   bindPivotSearch();
 }
 
-async function downloadRgbChannels(mode) {
+async function downloadRgbChannels(target) {
   if (!state.intel?.dataUrl) {
     return showToast('Upload a local image first');
   }
-  const channels = mode === 'all' ? ['r', 'g', 'b'] : [mode];
+  const channels = target === 'all' ? ['r', 'g', 'b'] : [target];
+  const mode = document.getElementById('rgbModeSelect')?.value || 'bit0';
   const baseName = (state.intel.name || 'image').replace(/\.[^.]+$/, '');
+  const bitMatch = mode.match(/^bit(\d)$/);
+  const bitIndex = bitMatch ? Number(bitMatch[1]) : null;
 
   try {
     const img = new Image();
@@ -865,33 +879,51 @@ async function downloadRgbChannels(mode) {
     const outCtx = outCanvas.getContext('2d');
 
     for (const ch of channels) {
+      const chOffset = ch === 'r' ? 0 : ch === 'g' ? 1 : 2;
       const outImg = outCtx.createImageData(w, h);
       const dst = outImg.data;
       for (let i = 0; i < srcData.length; i += 4) {
-        dst[i] = ch === 'r' ? srcData[i] : 0;
-        dst[i + 1] = ch === 'g' ? srcData[i + 1] : 0;
-        dst[i + 2] = ch === 'b' ? srcData[i + 2] : 0;
-        dst[i + 3] = srcData[i + 3];
+        const val = srcData[i + chOffset];
+        if (bitIndex !== null) {
+          const bw = ((val >> bitIndex) & 1) ? 255 : 0;
+          dst[i] = bw;
+          dst[i + 1] = bw;
+          dst[i + 2] = bw;
+          dst[i + 3] = 255;
+        } else if (mode === 'gray') {
+          dst[i] = val;
+          dst[i + 1] = val;
+          dst[i + 2] = val;
+          dst[i + 3] = srcData[i + 3];
+        } else {
+          dst[i] = ch === 'r' ? val : 0;
+          dst[i + 1] = ch === 'g' ? val : 0;
+          dst[i + 2] = ch === 'b' ? val : 0;
+          dst[i + 3] = srcData[i + 3];
+        }
       }
       outCtx.putImageData(outImg, 0, 0);
 
+      const chName = ch === 'r' ? 'red' : ch === 'g' ? 'green' : 'blue';
+      const suffix = bitIndex !== null ? `bit${bitIndex}` : mode;
       const blob = await new Promise((res) => outCanvas.toBlob(res, 'image/png'));
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${baseName}-${ch === 'r' ? 'red' : ch === 'g' ? 'green' : 'blue'}.png`;
+      a.download = `${baseName}-${chName}-${suffix}.png`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    const modeLabel = bitIndex !== null ? `Bit ${bitIndex} (B&W)` : mode === 'gray' ? 'Grayscale' : 'Color-tinted';
     showToast(
-      mode === 'all'
-        ? 'Downloaded R, G, and B channel PNGs'
-        : `Downloaded ${mode.toUpperCase()} channel PNG`
+      target === 'all'
+        ? `Downloaded R, G, B ${modeLabel} PNGs`
+        : `Downloaded ${target.toUpperCase()} ${modeLabel} PNG`
     );
   } catch (err) {
-    console.error('[SoundWave] RGB split failed:', err);
-    showToast('Could not extract RGB channels');
+    console.error('[SoundWave] RGB/bit-plane split failed:', err);
+    showToast('Could not extract channels');
   }
 }
 
