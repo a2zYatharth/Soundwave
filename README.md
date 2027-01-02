@@ -124,6 +124,8 @@ Works for the UI, Image Intel, Verifier, and Companion Extension. Direct browser
 * **Found a broken engine URL?** Reverse-image endpoints change frequently—open an Issue with the engine name and status.
 * **Want another engine or CTF check?** PRs for new databases, better EXIF/PNG/WebP chunk parsing, or Verifier scoring improvements are welcome.
 
+Join the SoundWave Community: https://discord.gg/arMCbR6Nx
+
 ## License
 
 Released under the [Apache License 2.0](LICENSE).
